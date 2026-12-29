@@ -16,6 +16,7 @@ Surfers plays a silent, looping video beside your cards while you review.
 - Shows or hides with the 🎮 button in the top right, or Ctrl+Shift+U (Cmd+Shift+U on a Mac)
 - Fits its width to vertical videos, and takes up to half the window for wide ones
 - Goes on the left or the right
+- Can stay on outside reviews, such as in the deck list
 - Made to sit alongside other add-ons that use the top right corner, such as AMBOSS
 
 **Getting started**

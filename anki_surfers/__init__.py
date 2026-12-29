@@ -61,29 +61,36 @@ TRAY_JS = """
 """
 
 
+def in_use() -> bool:
+    """Whether the current screen is one where the video belongs."""
+    if config.get("show_everywhere"):
+        return mw.state in ("deckBrowser", "overview", "review")
+    return mw.state == "review"
+
+
 def refresh() -> None:
     if pane is None:
         return
-    reviewing = mw.state == "review"
-    if reviewing and wanted:
+    active = in_use()
+    if active and wanted:
         pane.start()
     else:
         pane.stop()
     mw.toolbar.web.eval(
         "{const b = document.getElementById('anki-surfers-btn');"
-        f"if (b) b.style.visibility = {json.dumps('visible' if reviewing else 'hidden')};}}"
+        f"if (b) b.style.visibility = {json.dumps('visible' if active else 'hidden')};}}"
     )
 
 
 def toggle() -> None:
     global wanted
-    if mw.state == "review":
+    if in_use():
         wanted = not wanted
         refresh()
 
 
 def add_button(content: list[str], _toolbar) -> None:
-    visibility = "visible" if mw.state == "review" else "hidden"
+    visibility = "visible" if in_use() else "hidden"
     content.insert(
         0,
         f"""<style>{BUTTON_CSS}</style><a id="anki-surfers-btn" class="hitem" href="#" tabindex="-1"

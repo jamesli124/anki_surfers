@@ -96,6 +96,24 @@ def check() -> None:
     click_button()
     assert pane.stack.isVisible(), "button shows it again"
 
+    mw.moveToState("deckBrowser")
+    wait(500)
+    assert pane.stack.isHidden(), "hides after a review by default"
+    dialog = SettingsDialog(addon.config, addon.save_settings)
+    dialog.everywhere.setChecked(True)
+    dialog.accept()
+    wait(1000)
+    assert pane.stack.isVisible(), "the option shows it on the deck list"
+    shot("deck-list")
+    position = pane.player.position()
+    for state in ("overview", "review", "deckBrowser"):
+        mw.moveToState(state)
+        wait(300)
+        assert pane.stack.isVisible(), f"stays on in {state}"
+    assert pane.player.position() != position, "keeps playing"
+    click_button()
+    assert pane.stack.isHidden(), "button works on the deck list"
+
 
 def run() -> None:
     try:

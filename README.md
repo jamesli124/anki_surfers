@@ -5,6 +5,7 @@ An Anki add-on that plays a silent, looping video beside your cards while you re
 - The 🎮 button in the top right, or Ctrl+Shift+U (Cmd+Shift+U on a Mac), shows or hides it.
 - Vertical videos get a pane that fits them. Wide videos take half the window and are cropped to fill it.
 - Works alongside AMBOSS, which uses the same corner and also splits the review screen.
+- Shows only during reviews, or on the deck list too if you turn that on in settings.
 
 ## Settings
 

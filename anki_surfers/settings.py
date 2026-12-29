@@ -48,8 +48,10 @@ class SettingsDialog(QDialog):
         self.side.addItem("Left", "left")
         self.side.setCurrentIndex(max(0, self.side.findData(config.get("side"))))
         self.shortcut = QKeySequenceEdit(QKeySequence(config.get("shortcut", "")))
-        self.visible = QCheckBox("Show the video when reviews start")
+        self.visible = QCheckBox("Start with the video showing")
         self.visible.setChecked(bool(config.get("start_visible", True)))
+        self.everywhere = QCheckBox("Keep it on outside reviews, such as in the deck list")
+        self.everywhere.setChecked(bool(config.get("show_everywhere", False)))
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
@@ -62,6 +64,7 @@ class SettingsDialog(QDialog):
         form.addRow("Side", self.side)
         form.addRow("Show/hide shortcut", self.shortcut)
         form.addRow("", self.visible)
+        form.addRow("", self.everywhere)
         form.addRow(buttons)
 
         qconnect(self.folder.clicked, self.open_folder)
@@ -104,6 +107,7 @@ class SettingsDialog(QDialog):
                 "side": self.side.currentData(),
                 "shortcut": self.shortcut.keySequence().toString(),
                 "start_visible": self.visible.isChecked(),
+                "show_everywhere": self.everywhere.isChecked(),
             }
         )
         super().accept()
