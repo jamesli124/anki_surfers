@@ -1,6 +1,6 @@
 # AnkiWeb listing (draft)
 
-**Title:** Anki Surfers: play a silent video beside your reviews
+**Title:** Anki Surfers (alpha): play a silent video beside your reviews
 
 **Tags:** video review focus
 
@@ -8,6 +8,8 @@
 
 Can't get through a deck without something moving on the other half of the screen? Anki
 Surfers plays a silent, looping video beside your cards while you review.
+
+**This is an alpha release.** It works on macOS and Linux, but hasn't been tested on Windows. If something breaks, please report it.
 
 **Features**
 
