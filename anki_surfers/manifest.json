@@ -1,0 +1,5 @@
+{
+  "package": "anki_surfers",
+  "name": "Anki Surfers",
+  "conflicts": ["brainrot_video"]
+}
