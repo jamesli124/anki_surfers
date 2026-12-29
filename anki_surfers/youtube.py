@@ -26,40 +26,67 @@ PAGE = """<!doctype html>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden }
   #player { width: 100%; height: 100%; border: 0 }
   #msg { color: #ccc; font: 15px sans-serif; padding: 2em; text-align: center }
+  button { display: block; margin: 1em auto; font: inherit; padding: .4em 1em }
 </style>
-<div id="player"></div>
+<body>
 <script>
+const id = VIDEO_ID;
 let player, wanted = true;
+let startedAt = 0, restarted = false;
 const fail = text => {
-  document.body.innerHTML = '<div id="msg"></div>';
-  document.getElementById('msg').textContent = text;
+  document.body.innerHTML = '<div id="msg"><span></span><button>Try again</button></div>';
+  document.querySelector('#msg span').textContent = text;
+  document.querySelector('#msg button').onclick = load;
 };
+// YouTube sometimes stops sending a video after about a minute (error 5).
+// Carry on from there; if that gets nowhere, start over; then give up.
+function recover() {
+  const at = player.getCurrentTime() || 0;
+  if (at - startedAt >= 10) restarted = false;
+  else if (restarted) return fail('YouTube stopped sending this video (error 5).');
+  else restarted = true;
+  startedAt = restarted ? 0 : at;
+  player.loadVideoById({videoId: id, startSeconds: startedAt});
+  if (!wanted) player.pauseVideo();
+}
 function setPlaying(on) {
   wanted = on;
   if (player && player.playVideo) on ? player.playVideo() : player.pauseVideo();
 }
 function onYouTubeIframeAPIReady() {
-  const id = VIDEO_ID;
   player = new YT.Player('player', {
     videoId: id,
-    playerVars: {autoplay: 1, mute: 1, loop: 1, playlist: id, playsinline: 1, rel: 0},
+    playerVars: {autoplay: 1, mute: 1, loop: 1, playlist: id, playsinline: 1, rel: 0,
+                 origin: location.origin},
     events: {
       onReady: e => { e.target.mute(); setPlaying(wanted); },
-      onError: e => fail([101, 150].includes(e.data)
+      onError: e => e.data === 5 ? recover() : fail([101, 150].includes(e.data)
         ? "This video's owner doesn't allow it to play outside YouTube."
         : 'YouTube could not play this video (error ' + e.data + ').'),
     },
   });
 }
+function load() {
+  document.body.innerHTML = '<div id="player"></div>';
+  startedAt = 0;
+  restarted = false;
+  if (window.YT && YT.Player) return onYouTubeIframeAPIReady();
+  const api = document.createElement('script');
+  api.src = 'https://www.youtube.com/iframe_api';
+  api.onerror = () => fail('Could not reach YouTube. Check your internet connection.');
+  document.head.append(api);
+}
+load();
 </script>
-<script src="https://www.youtube.com/iframe_api"
-  onerror="fail('Could not reach YouTube. Check your internet connection.')"></script>
 """
 
 
 class _Identify(QWebEngineUrlRequestInterceptor):
     def interceptRequest(self, info) -> None:
-        if info.requestUrl().host().endswith(("youtube.com", "youtube-nocookie.com")):
+        # Only for requests from our own page. The player's own requests must keep
+        # the Referer it sets, or YouTube has reason to doubt it's a real player.
+        ours = info.initiator().host() == QUrl(APP_URL).host()
+        if ours and info.requestUrl().host().endswith("youtube.com"):
             info.setHttpHeader(b"Referer", APP_URL.encode())
 
 
