@@ -29,6 +29,7 @@ Anki Surfers > Config. Open the video folder from there and drop files in, or pa
 **Good to know**
 
 - YouTube links need an internet connection and can show ads. Some videos can't be played outside YouTube.
+- YouTube sometimes cuts a video off after about a minute. The add-on then picks it up again or starts it over. Video files aren't affected.
 - It may distract you. If your retention drops, hide it.
 - Needs Anki 24.06.3 or later on a computer. It doesn't work on AnkiMobile or AnkiDroid.
 
