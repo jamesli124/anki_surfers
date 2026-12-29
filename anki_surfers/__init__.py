@@ -14,6 +14,24 @@ config = mw.addonManager.getConfig(__name__) or {}
 wanted = bool(config.get("start_visible", True))
 pane: VideoPane | None = None
 
+# A light button in both themes: the dark controller has to stand out from dark
+# mode and from custom background images.
+BUTTON_CSS = """
+#anki-surfers-btn {
+  background: #f5f5f5 !important;
+  border: 1px solid #b5b5b5 !important;
+  border-radius: var(--border-radius) !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 20, .25);
+  line-height: 1;
+  margin-top: 3px;
+  padding: 4px 9px !important;
+}
+#anki-surfers-btn:hover {
+  border-color: var(--border-focus) !important;
+  text-decoration: none;
+}
+"""
+
 # Some add-ons (AMBOSS) pin their button to the corner with absolute
 # positioning, on top of Anki's own right tray. Slide left past anything there.
 TRAY_JS = """
@@ -21,11 +39,11 @@ TRAY_JS = """
   const btn = document.getElementById('anki-surfers-btn');
   if (!btn) return;
   const place = () => {
-    btn.style.marginRight = '0px';
+    let shift = 5;
+    btn.style.marginRight = shift + 'px';
     const others = [...document.querySelectorAll('body *')].filter(e =>
       !btn.contains(e) && !e.contains(btn) &&
       ['absolute', 'fixed'].includes(getComputedStyle(e).position));
-    let shift = 0;
     for (let i = 0; i < 10; i++) {
       const b = btn.getBoundingClientRect();
       const hit = others.map(e => e.getBoundingClientRect()).find(r =>
@@ -68,7 +86,7 @@ def add_button(content: list[str], _toolbar) -> None:
     visibility = "visible" if mw.state == "review" else "hidden"
     content.insert(
         0,
-        f"""<a id="anki-surfers-btn" class="hitem" href="#" tabindex="-1"
+        f"""<style>{BUTTON_CSS}</style><a id="anki-surfers-btn" class="hitem" href="#" tabindex="-1"
  title="Show or hide video" style="visibility:{visibility}"
  onclick="pycmd('{CMD}'); return false;">🎮</a><script>{TRAY_JS}</script>""",
     )
