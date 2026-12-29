@@ -1,7 +1,8 @@
 {
-  "play": "Subway surfers gameplay.mp4",
-  "youtube_urls": ["https://www.youtube.com/watch?v=Bs0mbIUlGgw"],
+  "play": "random",
+  "youtube_urls": [],
   "side": "right",
   "shortcut": "Ctrl+Shift+U",
-  "start_visible": true
+  "start_visible": true,
+  "show_everywhere": false
 }

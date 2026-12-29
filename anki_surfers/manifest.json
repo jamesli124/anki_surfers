@@ -1,5 +1,5 @@
 {
   "package": "anki_surfers",
   "name": "Anki Surfers",
-  "conflicts": ["brainrot_video"]
+  "min_point_version": 240603
 }

@@ -12,6 +12,7 @@ from aqt.qt import (
     QFormLayout,
     QKeySequence,
     QKeySequenceEdit,
+    QLabel,
     QPlainTextEdit,
     QPushButton,
     qconnect,
@@ -35,13 +36,22 @@ class SettingsDialog(QDialog):
         self.links = QPlainTextEdit("\n".join(config.get("youtube_urls", [])))
         self.links.setPlaceholderText("One YouTube link per line")
         self.links.setFixedHeight(90)
+        privacy = QLabel(
+            "Playing a link connects to YouTube, under "
+            '<a href="https://www.youtube.com/t/terms">YouTube\'s terms</a> and '
+            '<a href="https://policies.google.com/privacy">Google\'s privacy policy</a>.'
+        )
+        privacy.setOpenExternalLinks(True)
+        privacy.setWordWrap(True)
         self.side = QComboBox()
         self.side.addItem("Right", "right")
         self.side.addItem("Left", "left")
         self.side.setCurrentIndex(max(0, self.side.findData(config.get("side"))))
         self.shortcut = QKeySequenceEdit(QKeySequence(config.get("shortcut", "")))
-        self.visible = QCheckBox("Show the video when reviews start")
+        self.visible = QCheckBox("Start with the video showing")
         self.visible.setChecked(bool(config.get("start_visible", True)))
+        self.everywhere = QCheckBox("Keep it on outside reviews, such as in the deck list")
+        self.everywhere.setChecked(bool(config.get("show_everywhere", False)))
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
@@ -50,9 +60,11 @@ class SettingsDialog(QDialog):
         form.addRow("Play", self.play)
         form.addRow("Video files", self.folder)
         form.addRow("YouTube links", self.links)
+        form.addRow("", privacy)
         form.addRow("Side", self.side)
         form.addRow("Show/hide shortcut", self.shortcut)
         form.addRow("", self.visible)
+        form.addRow("", self.everywhere)
         form.addRow(buttons)
 
         qconnect(self.folder.clicked, self.open_folder)
@@ -95,6 +107,7 @@ class SettingsDialog(QDialog):
                 "side": self.side.currentData(),
                 "shortcut": self.shortcut.keySequence().toString(),
                 "start_visible": self.visible.isChecked(),
+                "show_everywhere": self.everywhere.isChecked(),
             }
         )
         super().accept()

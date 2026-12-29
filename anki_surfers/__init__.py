@@ -14,6 +14,24 @@ config = mw.addonManager.getConfig(__name__) or {}
 wanted = bool(config.get("start_visible", True))
 pane: VideoPane | None = None
 
+# A light button in both themes: the dark controller has to stand out from dark
+# mode and from custom background images.
+BUTTON_CSS = """
+#anki-surfers-btn {
+  background: #f5f5f5 !important;
+  border: 1px solid #b5b5b5 !important;
+  border-radius: var(--border-radius) !important;
+  box-shadow: 0 1px 2px rgba(20, 20, 20, .25);
+  line-height: 1;
+  margin-top: 3px;
+  padding: 4px 9px !important;
+}
+#anki-surfers-btn:hover {
+  border-color: var(--border-focus) !important;
+  text-decoration: none;
+}
+"""
+
 # Some add-ons (AMBOSS) pin their button to the corner with absolute
 # positioning, on top of Anki's own right tray. Slide left past anything there.
 TRAY_JS = """
@@ -21,11 +39,11 @@ TRAY_JS = """
   const btn = document.getElementById('anki-surfers-btn');
   if (!btn) return;
   const place = () => {
-    btn.style.marginRight = '0px';
+    let shift = 5;
+    btn.style.marginRight = shift + 'px';
     const others = [...document.querySelectorAll('body *')].filter(e =>
       !btn.contains(e) && !e.contains(btn) &&
       ['absolute', 'fixed'].includes(getComputedStyle(e).position));
-    let shift = 0;
     for (let i = 0; i < 10; i++) {
       const b = btn.getBoundingClientRect();
       const hit = others.map(e => e.getBoundingClientRect()).find(r =>
@@ -43,32 +61,39 @@ TRAY_JS = """
 """
 
 
+def in_use() -> bool:
+    """Whether the current screen is one where the video belongs."""
+    if config.get("show_everywhere"):
+        return mw.state in ("deckBrowser", "overview", "review")
+    return mw.state == "review"
+
+
 def refresh() -> None:
     if pane is None:
         return
-    reviewing = mw.state == "review"
-    if reviewing and wanted:
+    active = in_use()
+    if active and wanted:
         pane.start()
     else:
         pane.stop()
     mw.toolbar.web.eval(
         "{const b = document.getElementById('anki-surfers-btn');"
-        f"if (b) b.style.visibility = {json.dumps('visible' if reviewing else 'hidden')};}}"
+        f"if (b) b.style.visibility = {json.dumps('visible' if active else 'hidden')};}}"
     )
 
 
 def toggle() -> None:
     global wanted
-    if mw.state == "review":
+    if in_use():
         wanted = not wanted
         refresh()
 
 
 def add_button(content: list[str], _toolbar) -> None:
-    visibility = "visible" if mw.state == "review" else "hidden"
+    visibility = "visible" if in_use() else "hidden"
     content.insert(
         0,
-        f"""<a id="anki-surfers-btn" class="hitem" href="#" tabindex="-1"
+        f"""<style>{BUTTON_CSS}</style><a id="anki-surfers-btn" class="hitem" href="#" tabindex="-1"
  title="Show or hide video" style="visibility:{visibility}"
  onclick="pycmd('{CMD}'); return false;">🎮</a><script>{TRAY_JS}</script>""",
     )
@@ -91,17 +116,19 @@ def save_settings(new: dict) -> None:
     refresh()
 
 
+def open_settings() -> None:
+    SettingsDialog(config, save_settings).exec()
+
+
 def setup() -> None:
     global pane
-    pane = VideoPane(config)
+    pane = VideoPane(config, open_settings)
     refresh()
 
 
 shortcut = QShortcut(QKeySequence(config.get("shortcut", "")), mw)
 qconnect(shortcut.activated, toggle)
-mw.addonManager.setConfigAction(
-    __name__, lambda: SettingsDialog(config, save_settings).exec()
-)
+mw.addonManager.setConfigAction(__name__, open_settings)
 gui_hooks.top_toolbar_will_set_right_tray_content.append(add_button)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.state_did_change.append(lambda *_: refresh())

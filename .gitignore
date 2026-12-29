@@ -6,3 +6,4 @@ meta.json
 # Videos stay out of git
 anki_surfers/user_files/*
 !anki_surfers/user_files/.gitkeep
+screenshots/
