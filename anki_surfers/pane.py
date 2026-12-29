@@ -2,10 +2,22 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 
 from aqt import mw
-from aqt.qt import QEvent, QObject, QSplitter, QStackedWidget, Qt, QUrl, qconnect
-from aqt.utils import tooltip
+from aqt.qt import (
+    QEvent,
+    QLabel,
+    QObject,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    Qt,
+    QUrl,
+    QVBoxLayout,
+    QWidget,
+    qconnect,
+)
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 
@@ -13,6 +25,27 @@ from .sources import VIDEO_DIR, choices, is_short, youtube_id
 from .youtube import YouTubeView
 
 MIN_WIDTH = 200  # also the narrowest player YouTube allows
+
+
+def _welcome(open_settings: Callable[[], None]) -> QWidget:
+    """Shown in place of the video until there is something to play."""
+    text = QLabel(
+        "<h3>Pick something to watch</h3>"
+        "Add a video file or paste a YouTube link, and it will play here, "
+        "without sound, while you review."
+    )
+    text.setWordWrap(True)
+    text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    button = QPushButton("Add a video")
+    button.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # answer keys stay with Anki
+    qconnect(button.clicked, lambda: open_settings())
+    box = QWidget()
+    layout = QVBoxLayout(box)
+    layout.addStretch()
+    layout.addWidget(text)
+    layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignCenter)
+    layout.addStretch()
+    return box
 
 
 class VideoPane(QObject):
@@ -23,7 +56,7 @@ class VideoPane(QObject):
     card's slot, so AMBOSS's splitter stays intact inside this one.
     """
 
-    def __init__(self, config: dict) -> None:
+    def __init__(self, config: dict, open_settings: Callable[[], None]) -> None:
         super().__init__(mw)
         card = mw.web
         while card.parentWidget() is not mw.form.centralwidget:
@@ -47,6 +80,8 @@ class VideoPane(QObject):
 
         self.stack = QStackedWidget()
         self.stack.addWidget(self.video)
+        self.welcome = _welcome(open_settings)
+        self.stack.addWidget(self.welcome)
         self.stack.setMinimumWidth(MIN_WIDTH)
         self.stack.hide()
 
@@ -89,13 +124,14 @@ class VideoPane(QObject):
 
     # Playback
 
-    def _load(self) -> bool:
+    def _load(self) -> None:
         if self.current is not None:
-            return True
+            return
         options = choices(self.config)
         if not options:
-            tooltip("Anki Surfers has no videos yet. Add some in Tools > Add-ons > Config.")
-            return False
+            self.aspect = 9 / 16
+            self.stack.setCurrentWidget(self.welcome)
+            return
         pick = self.config.get("play")
         self.current = pick if pick in options else random.choice(options)
         if youtube_id(self.current):
@@ -108,7 +144,6 @@ class VideoPane(QObject):
         else:
             self.stack.setCurrentWidget(self.video)
             self.player.setSource(QUrl.fromLocalFile(str(VIDEO_DIR / self.current)))
-        return True
 
     def _set_playing(self, on: bool) -> None:
         if self.current is None:
@@ -121,8 +156,7 @@ class VideoPane(QObject):
             self.player.pause()
 
     def start(self) -> None:
-        if not self._load():
-            return
+        self._load()
         if self.stack.isHidden():
             self.stack.show()
             self.fit()

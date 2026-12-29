@@ -12,6 +12,7 @@ from aqt.qt import (
     QFormLayout,
     QKeySequence,
     QKeySequenceEdit,
+    QLabel,
     QPlainTextEdit,
     QPushButton,
     qconnect,
@@ -35,6 +36,13 @@ class SettingsDialog(QDialog):
         self.links = QPlainTextEdit("\n".join(config.get("youtube_urls", [])))
         self.links.setPlaceholderText("One YouTube link per line")
         self.links.setFixedHeight(90)
+        privacy = QLabel(
+            "Playing a link connects to YouTube, under "
+            '<a href="https://www.youtube.com/t/terms">YouTube\'s terms</a> and '
+            '<a href="https://policies.google.com/privacy">Google\'s privacy policy</a>.'
+        )
+        privacy.setOpenExternalLinks(True)
+        privacy.setWordWrap(True)
         self.side = QComboBox()
         self.side.addItem("Right", "right")
         self.side.addItem("Left", "left")
@@ -50,6 +58,7 @@ class SettingsDialog(QDialog):
         form.addRow("Play", self.play)
         form.addRow("Video files", self.folder)
         form.addRow("YouTube links", self.links)
+        form.addRow("", privacy)
         form.addRow("Side", self.side)
         form.addRow("Show/hide shortcut", self.shortcut)
         form.addRow("", self.visible)

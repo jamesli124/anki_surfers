@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Anki ${{ matrix.anki }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version we support (see manifest.json), and the newest.
+        anki: ["24.6.3", "latest"]
+    steps:
+      # This is a SHA-256 repository, which needs checkout 6.0.3 or later.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Anki and what it needs
+        env:
+          ANKI: ${{ matrix.anki }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ffmpeg xvfb libegl1 libgl1 libopengl0 libnss3 libxkbcommon-x11-0 libxkbfile1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcomposite1 \
+            libxdamage1 libxrandr2 libxtst6 libxss1 libasound2t64 libpulse0 \
+            libpulse-mainloop-glib0 libva2 libva-drm2 libva-x11-2 libgbm1 fonts-dejavu
+          if [ "$ANKI" = latest ]; then spec="aqt[qt6]"; else spec="aqt[qt6]==$ANKI"; fi
+          pip install pytest "$spec"
+      - run: pytest
+      - run: python build.py
+      - name: Start Anki with the add-on
+        env:
+          QTWEBENGINE_DISABLE_SANDBOX: "1"
+        run: xvfb-run -a -s "-screen 0 1280x900x24" python tests/smoke.py screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: anki-${{ matrix.anki }}
+          path: |
+            screenshots
+            dist/*.ankiaddon
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 build.py
+      - name: Attach the package to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/anki_surfers.ankiaddon --generate-notes

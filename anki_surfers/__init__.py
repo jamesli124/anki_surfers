@@ -91,17 +91,19 @@ def save_settings(new: dict) -> None:
     refresh()
 
 
+def open_settings() -> None:
+    SettingsDialog(config, save_settings).exec()
+
+
 def setup() -> None:
     global pane
-    pane = VideoPane(config)
+    pane = VideoPane(config, open_settings)
     refresh()
 
 
 shortcut = QShortcut(QKeySequence(config.get("shortcut", "")), mw)
 qconnect(shortcut.activated, toggle)
-mw.addonManager.setConfigAction(
-    __name__, lambda: SettingsDialog(config, save_settings).exec()
-)
+mw.addonManager.setConfigAction(__name__, open_settings)
 gui_hooks.top_toolbar_will_set_right_tray_content.append(add_button)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.state_did_change.append(lambda *_: refresh())
