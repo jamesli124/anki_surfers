@@ -1,6 +1,8 @@
 {
   "play": "random",
   "youtube_urls": [],
+  "sound": false,
+  "volume": 50,
   "side": "right",
   "shortcut": "Ctrl+Shift+U",
   "start_visible": true,

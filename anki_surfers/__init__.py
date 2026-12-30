@@ -1,4 +1,4 @@
-"""Anki Surfers: a silent, looping video beside your reviews."""
+"""Anki Surfers: a looping video beside your reviews."""
 from __future__ import annotations
 
 import json

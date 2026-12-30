@@ -1,20 +1,20 @@
 # AnkiWeb listing (draft)
 
-**Title:** Anki Surfers (alpha): play a silent video beside your reviews
+**Title:** Anki Surfers (alpha): play a video beside your reviews
 
 **Tags:** video review focus
 
 **Description:**
 
 Can't get through a deck without something moving on the other half of the screen? Anki
-Surfers plays a silent, looping video beside your cards while you review.
+Surfers plays a looping video beside your cards while you review.
 
 **This is an alpha release.** It works on macOS and Linux, but hasn't been tested on Windows. If something breaks, please report it.
 
 **Features**
 
 - Plays your own video files (mp4, webm, mov, mkv, m4v) or YouTube links
-- Never plays sound
+- Silent by default, with optional sound and a volume slider
 - Shows or hides with the 🎮 button in the top right, or Ctrl+Shift+U (Cmd+Shift+U on a Mac)
 - Fits its width to vertical videos, and takes up to half the window for wide ones
 - Goes on the left or the right

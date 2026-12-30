@@ -24,6 +24,7 @@ zipfile.ZipFile(ROOT / "dist" / "anki_surfers.ankiaddon").extractall(addon)
 clip = base / "clip.mp4"
 subprocess.run(
     ["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=360x800:r=30:d=3"]
+    + ["-f", "lavfi", "-i", "sine=d=3", "-c:a", "aac"]
     + ["-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
     check=True,
 )
@@ -86,10 +87,23 @@ def check() -> None:
     dialog.accept()
     wait(2000)
     assert pane.player.position() > 0, "video plays"
-    assert pane.player.audioOutput() is None, "no sound"
+    assert pane.player.audioOutput() is None, "silent by default"
     fitted = pane.stack.height() * 360 / 800
     assert abs(pane.stack.width() - fitted) < 5, "pane fits a vertical video"
     shot("review")
+
+    source = pane.player.source()
+    dialog = SettingsDialog(addon.config, addon.save_settings)
+    assert not dialog.volume.isEnabled()
+    dialog.sound.setChecked(True)
+    dialog.volume.setValue(100)
+    dialog.accept()
+    wait(300)
+    assert pane.player.audioOutput().volume() == 1, "sound turns on"
+    assert pane.player.source() == source, "the same video"
+    assert pane.player.position() != 0 and pane.stack.isVisible(), "without a restart"
+    addon.save_settings({**addon.config, "sound": False})
+    assert pane.player.audioOutput() is None, "sound turns off"
 
     click_button()
     assert pane.stack.isHidden(), "button hides the video"
