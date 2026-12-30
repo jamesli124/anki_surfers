@@ -18,7 +18,7 @@ from aqt.qt import (
     QWidget,
     qconnect,
 )
-from PyQt6.QtMultimedia import QMediaPlayer
+from PyQt6.QtMultimedia import QAudio, QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 
 from .sources import VIDEO_DIR, choices, is_short, youtube_id
@@ -31,8 +31,8 @@ def _welcome(open_settings: Callable[[], None]) -> QWidget:
     """Shown in place of the video until there is something to play."""
     text = QLabel(
         "<h3>Pick something to watch</h3>"
-        "Add a video file or paste a YouTube link, and it will play here, "
-        "without sound, while you review."
+        "Add a video file or paste a YouTube link, and it will play here "
+        "while you review."
     )
     text.setWordWrap(True)
     text.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -72,7 +72,6 @@ class VideoPane(QObject):
         # Fills the pane; anything that doesn't fit is cropped.
         self.video.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatioByExpanding)
         self.video.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # answer keys stay with Anki
-        # No QAudioOutput is attached, so files never make a sound.
         self.player = QMediaPlayer(self)
         self.player.setVideoOutput(self.video)
         self.player.setLoops(QMediaPlayer.Loops.Infinite)
@@ -92,6 +91,7 @@ class VideoPane(QObject):
         self.splitter.setChildrenCollapsible(False)
         self.splitter.installEventFilter(self)
         self._apply_side()
+        self._apply_sound()
 
     # Size
 
@@ -119,8 +119,31 @@ class VideoPane(QObject):
         self.splitter.setSizes(sizes)
 
     def _apply_side(self) -> None:
-        left = self.config.get("side") == "left"
-        self.splitter.insertWidget(0 if left else 1, self.stack)
+        slot = 0 if self.config.get("side") == "left" else 1
+        if self.splitter.indexOf(self.stack) != slot:
+            self.splitter.insertWidget(slot, self.stack)
+            self.fit()
+
+    # Sound
+
+    def _apply_sound(self) -> None:
+        on = bool(self.config.get("sound"))
+        volume = max(0, min(100, int(self.config.get("volume", 50))))
+        if on:
+            output = self.player.audioOutput() or QAudioOutput(self)
+            scale = QAudio.VolumeScale
+            output.setVolume(
+                QAudio.convertVolume(
+                    volume / 100, scale.LogarithmicVolumeScale, scale.LinearVolumeScale
+                )
+            )
+            self.player.setAudioOutput(output)
+        elif (output := self.player.audioOutput()) is not None:
+            # Without an output, files can't make a sound.
+            self.player.setAudioOutput(None)
+            output.deleteLater()
+        if self.youtube is not None:
+            self.youtube.set_sound(on, volume)
 
     # Playback
 
@@ -138,6 +161,7 @@ class VideoPane(QObject):
             if self.youtube is None:
                 self.youtube = YouTubeView()
                 self.stack.addWidget(self.youtube)
+                self._apply_sound()
             self.aspect = 9 / 16 if is_short(self.current) else 16 / 9
             self.stack.setCurrentWidget(self.youtube)
             self.youtube.load_video(self.current)
@@ -168,12 +192,16 @@ class VideoPane(QObject):
 
     def reload(self, config: dict) -> None:
         """Pick up new settings. The caller starts playback again if needed."""
-        self.stop()
+        same_video = all(self.config.get(k) == config.get(k) for k in ("play", "youtube_urls"))
         self.config = config
+        self._apply_side()
+        self._apply_sound()
+        if same_video and self.current is not None:
+            return  # keep playing from the same spot
+        self.stop()
         self.current = None
         self.player.setSource(QUrl())
         if self.youtube is not None:
             self.stack.removeWidget(self.youtube)
             self.youtube.deleteLater()
             self.youtube = None
-        self._apply_side()

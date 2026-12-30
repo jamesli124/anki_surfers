@@ -1,4 +1,4 @@
-"""YouTube's own embedded player, always muted."""
+"""YouTube's own embedded player, muted unless sound is turned on."""
 from __future__ import annotations
 
 import json
@@ -31,7 +31,7 @@ PAGE = """<!doctype html>
 <body>
 <script>
 const id = VIDEO_ID;
-let player, wanted = true;
+let player, wanted = true, sound = SOUND;
 let startedAt = 0, restarted = false;
 const fail = text => {
   document.body.innerHTML = '<div id="msg"><span></span><button>Try again</button></div>';
@@ -53,13 +53,19 @@ function setPlaying(on) {
   wanted = on;
   if (player && player.playVideo) on ? player.playVideo() : player.pauseVideo();
 }
+function setSound(to) {
+  sound = to;
+  if (!player || !player.setVolume) return;
+  player.setVolume(sound.volume);
+  sound.on ? player.unMute() : player.mute();
+}
 function onYouTubeIframeAPIReady() {
   player = new YT.Player('player', {
     videoId: id,
     playerVars: {autoplay: 1, mute: 1, loop: 1, playlist: id, playsinline: 1, rel: 0,
                  origin: location.origin},
     events: {
-      onReady: e => { e.target.mute(); setPlaying(wanted); },
+      onReady: () => { setSound(sound); setPlaying(wanted); },
       onError: e => e.data === 5 ? recover() : fail([101, 150].includes(e.data)
         ? "This video's owner doesn't allow it to play outside YouTube."
         : 'YouTube could not play this video (error ' + e.data + ').'),
@@ -98,6 +104,7 @@ class YouTubeView(QWebEngineView):
         self._profile.setUrlRequestInterceptor(self._interceptor)
         page = QWebEnginePage(self._profile, self)
         page.setAudioMuted(True)
+        self._sound = {"on": False, "volume": 50}
         attr = QWebEngineSettings.WebAttribute
         page.settings().setAttribute(attr.PlaybackRequiresUserGesture, False)
         page.settings().setAttribute(attr.FocusOnNavigationEnabled, False)
@@ -115,7 +122,13 @@ class YouTubeView(QWebEngineView):
 
     def load_video(self, url: str) -> None:
         html = PAGE.replace("VIDEO_ID", json.dumps(youtube_id(url)))
+        html = html.replace("SOUND", json.dumps(self._sound))
         self.setHtml(html, QUrl(APP_URL))
+
+    def set_sound(self, on: bool, volume: int) -> None:
+        self._sound = {"on": on, "volume": volume}
+        self.page().setAudioMuted(not on)  # covers ads too
+        self.page().runJavaScript(f"window.setSound && setSound({json.dumps(self._sound)})")
 
     def set_playing(self, on: bool) -> None:
         self.page().runJavaScript(f"window.setPlaying && setPlaying({json.dumps(on)})")

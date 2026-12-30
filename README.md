@@ -1,12 +1,13 @@
 # Anki Surfers
 
-An Anki add-on that plays a silent, looping video beside your cards while you review.
+An Anki add-on that plays a looping video beside your cards while you review.
 
 **Alpha:** works on macOS and Linux. Not tested on Windows yet.
 
 - The 🎮 button in the top right, or Ctrl+Shift+U (Cmd+Shift+U on a Mac), shows or hides it.
 - Vertical videos get a pane that fits them. Wide videos take half the window and are cropped to fill it.
 - Works alongside AMBOSS, which uses the same corner and also splits the review screen.
+- Silent unless you turn on sound in settings, which also has a volume slider.
 - Shows only during reviews, or on the deck list too if you turn that on in settings.
 
 ## Settings

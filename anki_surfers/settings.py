@@ -15,6 +15,8 @@ from aqt.qt import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QSlider,
+    Qt,
     qconnect,
 )
 from aqt.utils import openFolder, showWarning
@@ -48,6 +50,12 @@ class SettingsDialog(QDialog):
         self.side.addItem("Left", "left")
         self.side.setCurrentIndex(max(0, self.side.findData(config.get("side"))))
         self.shortcut = QKeySequenceEdit(QKeySequence(config.get("shortcut", "")))
+        self.sound = QCheckBox("Play sound")
+        self.sound.setChecked(bool(config.get("sound", False)))
+        self.volume = QSlider(Qt.Orientation.Horizontal)
+        self.volume.setRange(0, 100)
+        self.volume.setValue(int(config.get("volume", 50)))
+        self.volume.setEnabled(self.sound.isChecked())
         self.visible = QCheckBox("Start with the video showing")
         self.visible.setChecked(bool(config.get("start_visible", True)))
         self.everywhere = QCheckBox("Keep it on outside reviews, such as in the deck list")
@@ -61,6 +69,8 @@ class SettingsDialog(QDialog):
         form.addRow("Video files", self.folder)
         form.addRow("YouTube links", self.links)
         form.addRow("", privacy)
+        form.addRow("", self.sound)
+        form.addRow("Volume", self.volume)
         form.addRow("Side", self.side)
         form.addRow("Show/hide shortcut", self.shortcut)
         form.addRow("", self.visible)
@@ -69,6 +79,7 @@ class SettingsDialog(QDialog):
 
         qconnect(self.folder.clicked, self.open_folder)
         qconnect(self.links.textChanged, self.refresh_choices)
+        qconnect(self.sound.toggled, self.volume.setEnabled)
         qconnect(buttons.accepted, self.accept)
         qconnect(buttons.rejected, self.reject)
         self.refresh_choices(config.get("play"))
@@ -104,6 +115,8 @@ class SettingsDialog(QDialog):
                 **self.config,
                 "play": self.play.currentData(),
                 "youtube_urls": self._urls(),
+                "sound": self.sound.isChecked(),
+                "volume": self.volume.value(),
                 "side": self.side.currentData(),
                 "shortcut": self.shortcut.keySequence().toString(),
                 "start_visible": self.visible.isChecked(),
